@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>three_sum 算法可视化平台</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #f4f6f8;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #ca8a04;
+            --text: #1f2937;
+            --text2: #6b7280;
+            --border: #e5e7eb;
+            --bar-pos: #60a5fa;
+            --bar-neg: #f87171;
+            --code-bg: #1e1e1e;
+            --hl-line: rgba(255,255,0,0.2);
+            --gold: #facc15;
+        }
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+        .container{max-width:1300px;margin:0 auto;padding:16px}
+        header{text-align:center;margin-bottom:16px}
+        header h1{font-size:1.6rem}
+        header p{color:var(--text2);font-size:.9rem}
+        .card{background:var(--card-bg);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.07);padding:16px;margin-bottom:12px}
+
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:7px 16px;border:none;border-radius:6px;font-size:.9rem;font-weight:500;cursor:pointer;transition:background .15s}
+        .btn-primary{background:var(--primary);color:#fff}
+        .btn-primary:hover{background:#1d4ed8}
+        .btn-success{background:var(--success);color:#fff}
+        .btn-success:hover{background:#15803d}
+        .btn-warning{background:var(--warning);color:#fff}
+        .btn-warning:hover{background:#a16207}
+        .btn-danger{background:var(--danger);color:#fff}
+        .btn-danger:hover{background:#b91c1c}
+        .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+        .btn-outline:hover{background:var(--bg)}
+        .btn:disabled{opacity:.5;cursor:not-allowed}
+        .hidden{display:none!important}
+        .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:600}
+        .badge-ok{background:#dcfce7;color:var(--success)}
+        .badge-fail{background:#fee2e2;color:var(--danger)}
+
+        .upload-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+        .upload-row input[type="file"]{font-size:.9rem}
+        .custom-inputs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+        .custom-inputs label{font-size:.85rem;font-weight:500}
+        .custom-inputs input[type="text"]{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:.9rem;width:200px}
+        .custom-inputs input[type="number"]{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:.9rem;width:100px}
+
+        .main-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        @media(max-width:1000px){.main-layout{grid-template-columns:1fr}}
+
+        .viz-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+        .viz-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+        .bar-chart-container{width:100%;height:250px;border:1px solid var(--border);border-radius:8px;background:#fafafa;overflow:hidden;position:relative}
+        .bar-chart{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:100%;padding:25px 10px 35px 10px}
+        .bar-wrapper{display:flex;flex-direction:column;align-items:center;position:relative;flex:1;max-width:60px;min-width:22px}
+        .bar{border-radius:3px 3px 0 0;transition:height .12s,background .12s,box-shadow .12s;min-height:2px;width:100%}
+        .bar-value{font-size:.7rem;margin-top:3px;color:var(--text2);font-weight:700}
+        .bar-index{font-size:.6rem;color:#9ca3af;margin-top:1px}
+
+        .pointers-row{display:flex;justify-content:center;gap:5px;min-height:50px;margin-top:-4px;padding-top:4px}
+        .ptr-slot{flex:1;max-width:60px;min-width:22px;text-align:center;position:relative;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+        .ptr-label{font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:4px;color:#fff;white-space:nowrap;animation:fadeIn .12s;margin-bottom:1px;line-height:1.3}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+        .debug-panel{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin:8px 0}
+        .debug-row{display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;margin:4px 0}
+        .debug-label{font-weight:600;color:var(--text2);margin-right:4px}
+        .debug-value{font-weight:700;font-family:monospace}
+        .debug-calc{background:#fff3cd;padding:3px 8px;border-radius:4px;margin:4px 0;font-family:monospace;font-size:.82rem}
+        .debug-compare{background:#e0f2fe;padding:3px 8px;border-radius:4px;margin:4px 0;font-family:monospace;font-size:.82rem}
+        .result-list{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+        .result-triplet{background:#dbeafe;padding:2px 8px;border-radius:4px;font-family:monospace;font-size:.8rem}
+
+        .slider-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+        .slider-row input[type="range"]{flex:1;accent-color:var(--primary)}
+        .step-counter{font-size:.85rem;min-width:80px;text-align:right;font-weight:600}
+        .speed-control{display:flex;align-items:center;gap:6px;font-size:.8rem}
+
+        .found-indicator{display:inline-flex;align-items:center;gap:4px;font-size:.85rem;font-weight:600;padding:4px 10px;border-radius:6px}
+        .found-yes{background:#dcfce7;color:var(--success)}
+        .found-no{background:#fee2e2;color:var(--danger)}
+
+        .code-container{background:var(--code-bg);border-radius:8px;overflow:hidden;max-height:550px;overflow-y:auto}
+        .code-line{display:flex;font-family:"Consolas","Monaco","Courier New",monospace;font-size:14px;line-height:1.6;min-height:1.6em;padding:0 10px;transition:background .08s}
+        .code-line.active{background:var(--hl-line);border-left:3px solid var(--gold)}
+        .code-line-no{width:44px;text-align:right;padding-right:12px;color:#6b7280;user-select:none;flex-shrink:0;font-size:13px}
+        .code-line-content{flex:1;color:#d4d4d4;white-space:pre-wrap}
+
+        .tabs{display:flex;gap:4px;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px}
+        .tab-btn{padding:5px 14px;border:none;background:none;font-size:.85rem;cursor:pointer;border-radius:6px 6px 0 0;font-weight:500;color:var(--text2);transition:all .12s}
+        .tab-btn.active{color:var(--primary);background:#eff6ff;border-bottom:2px solid var(--primary)}
+        .tab-btn:hover{color:var(--text)}
+
+        .test-summary{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+        .test-stat{background:var(--bg);border-radius:8px;padding:8px 14px;text-align:center;min-width:80px}
+        .test-stat .num{font-size:1.2rem;font-weight:700}
+        .test-stat .lbl{font-size:.7rem;color:var(--text2)}
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🧪 three_sum 算法调试器</h1>
+        <p>上传代码 → 逐帧调试回放</p>
+    </header>
+
+    <!-- Upload + Custom Inputs -->
+    <div class="card">
+        <div class="upload-row">
+            <input type="file" id="fileInput" accept=".py" style="padding:4px 0">
+            <button class="btn btn-primary" id="submitBtn" disabled><span id="btnText">上传并运行</span></button>
+            <button class="btn btn-outline hidden" id="defaultBtn">使用默认代码</button>
+        </div>
+        <div class="custom-inputs">
+            <label>数组:</label>
+            <input type="text" id="customNums" placeholder="例: [-1,0,1,2,-1,-4]" value="[-1,0,1,2,-1,-4]">
+            <label>目标值 m:</label>
+            <input type="number" id="customTarget" value="0">
+            <button class="btn btn-outline" id="restartBtn">🔄 重新开始</button>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div id="mainContent" class="main-layout hidden">
+        <!-- Left: Visualization -->
+        <div class="card" style="min-height:400px">
+            <div class="viz-header">
+                <span style="font-weight:600">📊 执行可视化</span>
+                <div class="viz-controls">
+                    <button class="btn btn-success" id="playBtn">▶ 播放</button>
+                    <button class="btn btn-outline" id="prevBtn" title="上一步">◀</button>
+                    <button class="btn btn-outline" id="nextBtn" title="下一步">▶</button>
+                    <button class="btn btn-warning" id="resetBtn">⟲</button>
+                    <span class="found-indicator found-no" id="foundIndicator">✗ 未找到</span>
+                </div>
+            </div>
+
+            <!-- Bars -->
+            <div class="bar-chart-container"><div class="bar-chart" id="barChart"></div></div>
+            <!-- Pointers -->
+            <div class="pointers-row" id="pointersRow"></div>
+
+            <!-- Live Variables Panel (dynamic, generic) -->
+            <div class="debug-panel" id="debugPanel">
+                <div style="font-weight:600;font-size:.85rem;margin-bottom:6px">🔍 当前变量状态（Live Variables）</div>
+                <div class="debug-row" id="debugPointersDisplay">
+                    <span class="debug-label">指针:</span>
+                    <span class="debug-value" id="pointersLive">--</span>
+                </div>
+                <div class="debug-row" id="debugValuesDisplay">
+                    <span class="debug-label">数值:</span>
+                    <span class="debug-value" id="valuesLive">--</span>
+                </div>
+                <div id="debugCalc" class="debug-calc hidden"></div>
+                <div id="debugCompare" class="debug-compare hidden"></div>
+                <div class="debug-row" id="debugResult">
+                    <span class="debug-label">已找到解:</span>
+                    <span class="result-list" id="resultList"></span>
+                </div>
+            </div>
+
+            <!-- Slider + Speed -->
+            <div class="slider-row">
+                <span style="font-size:.8rem;color:var(--text2)">◀</span>
+                <input type="range" id="progressSlider" min="0" max="0" value="0" step="1">
+                <span style="font-size:.8rem;color:var(--text2)">▶</span>
+                <span class="step-counter" id="stepCounter">0/0</span>
+                <div class="speed-control">
+                    <span style="font-size:.75rem">速度</span>
+                    <input type="range" id="speedSlider" min="100" max="2000" value="400" step="50" style="width:70px">
+                    <span id="speedLabel" style="font-size:.75rem;min-width:35px">0.4s</span>
+                </div>
+            </div>
+
+            <div style="font-size:.78rem;color:var(--text2);margin-top:4px">
+                <span id="stepLineInfo">行: --</span>
+                &nbsp;|&nbsp;
+                <span id="stepPointerInfo">指针: --</span>
+            </div>
+        </div>
+
+        <!-- Right: Code -->
+        <div class="card" style="min-height:400px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                <span style="font-weight:600">📄 源码</span>
+                <span class="badge" id="testBadge">-</span>
+            </div>
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="codeTab">代码</button>
+                <button class="tab-btn" data-tab="testTab">测试结果</button>
+            </div>
+            <div id="codeTab" class="tab-content">
+                <div class="code-container" id="codeContainer"></div>
+            </div>
+            <div id="testTab" class="tab-content hidden">
+                <div class="test-summary" id="testSummary"></div>
+                <div style="margin-top:8px;font-size:.82rem;max-height:350px;overflow-y:auto" id="testDetailList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" style="position:fixed;top:16px;right:16px;background:var(--danger);color:#fff;padding:10px 18px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:1000;opacity:0;transform:translateY(-10px);transition:all .3s;pointer-events:none"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+
+<script>
+// DOM refs
+const $ = id => document.getElementById(id);
+const fileInput=$('fileInput'), submitBtn=$('submitBtn'), btnText=$('btnText');
+const customNums=$('customNums'), customTarget=$('customTarget'), restartBtn=$('restartBtn');
+const mainContent=$('mainContent'), barChart=$('barChart'), pointersRow=$('pointersRow');
+const progressSlider=$('progressSlider'), stepCounter=$('stepCounter');
+const stepLineInfo=$('stepLineInfo'), stepPointerInfo=$('stepPointerInfo');
+const foundIndicator=$('foundIndicator');
+const playBtn=$('playBtn'), prevBtn=$('prevBtn'), nextBtn=$('nextBtn'), resetBtn=$('resetBtn');
+const speedSlider=$('speedSlider'), speedLabel=$('speedLabel');
+const codeContainer=$('codeContainer'), testBadge=$('testBadge');
+const testSummary=$('testSummary'), testDetailList=$('testDetailList');
+const pointersLive=$('pointersLive'), valuesLive=$('valuesLive');
+const debugCalc=$('debugCalc'), debugCompare=$('debugCompare');
+const debugResult=$('debugResult'), resultList=$('resultList');
+const toast=$('toast');
+
+// State
+let steps=[], sourceLines=[], currentStepIdx=0, isPlaying=false, playInterval=null;
+let pointerColors={};
+const PTR_C={i:'#ef4444',j:'#f97316',k:'#eab308',left:'#3b82f6',right:'#a855f7',l:'#3b82f6',r:'#a855f7',p:'#22c55e',q:'#06b6d4'};
+const POOL=['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#6366f1','#d946ef','#ec4899'];
+let colorIdx=0;
+function getPtrColor(n){return PTR_C[n]||(pointerColors[n]?pointerColors[n]:(pointerColors[n]=POOL[colorIdx++%POOL.length],pointerColors[n]))}
+
+function toastMsg(msg,err){toast.textContent=msg;toast.style.background=err!==false?'var(--danger)':'var(--success)';toast.classList.add('show');setTimeout(()=>toast.style.opacity='0',2500);toast.style.opacity='1'}
+
+// File
+fileInput.addEventListener('change',()=>{
+ if(fileInput.files.length>0){submitBtn.disabled=false;btnText.textContent='上传并运行'}
+});
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',function(){
+ document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));this.classList.add('active');
+ document.querySelectorAll('.tab-content').forEach(x=>x.classList.add('hidden'));
+ document.getElementById(this.dataset.tab).classList.remove('hidden')
+}));
+
+// ============ Render ============
+function renderChart(nums,pointers,found){
+ if(!nums||!nums.length){barChart.innerHTML='<div style="text-align:center;padding:80px 0;color:#9ca3af;">空数组</div>';return}
+ if(!pointers)pointers={};
+ let container=barChart.parentElement;
+ let totalH=container.clientHeight||250;
+ let useH=totalH-50;
+ let maxAbs=Math.max(1,...nums.map(Math.abs));
+ // Build index-to-ptr-names map
+ let pmap={};Object.entries(pointers).forEach(([n,i])=>{if(!pmap[i])pmap[i]=[];pmap[i].push(n)});
+ let h='';for(let i=0;i<nums.length;i++){
+  let v=nums[i],absv=Math.abs(v),color=v<0?'var(--bar-neg)':'var(--bar-pos)';
+  let pct=8+(absv/maxAbs)*78;
+  let pxH=Math.round(useH*pct/100);
+  let ptrs=pmap[i]||[],hp=ptrs.length>0;
+  h+='<div class="bar-wrapper" style="height:'+useH+'px;justify-content:flex-end;">';
+  // Multiple pointers: stack vertically in different colors
+  if(hp){
+   ptrs.forEach((pn,pni)=>{
+    let c=getPtrColor(pn);
+    h+='<div style="font-size:.65rem;color:'+c+';font-weight:700;margin-bottom:1px;line-height:1.2">'+pn+'</div>'
+   })
+  }
+  let s='height:'+pxH+'px;background:'+color;
+  if(hp)s+=';opacity:1;box-shadow:0 0 10px '+getPtrColor(ptrs[0])+'aa';
+  else s+=';opacity:.6';
+  h+='<div class="bar" style="'+s+'"></div>';
+  h+='<div class="bar-value">'+v+'</div><div class="bar-index">['+i+']</div></div>'
+ }
+ barChart.innerHTML=h;renderPointers(nums,pointers);
+ // Found indicator uses authoritative step.found value
+ foundIndicator.textContent=found?'✓ 已找到解':'✗ 未找到解';
+ foundIndicator.className='found-indicator '+(found?'found-yes':'found-no')
+}
+
+function renderPointers(nums,pointers){
+ if(!nums||!nums.length){pointersRow.innerHTML='';return}
+ // Build map: index -> [{name, color}, ...] for stacking
+ let idxMap={};
+ Object.entries(pointers).forEach(([n,idx])=>{
+  if(!idxMap[idx])idxMap[idx]=[];
+  idxMap[idx].push({name:n,color:getPtrColor(n)});
+ });
+ let h='';for(let i=0;i<nums.length;i++){
+  h+='<div class="ptr-slot">';
+  let entries=idxMap[i]||[];
+  // Stack pointers vertically with offset for visibility
+  entries.forEach((entry,ei)=>{
+   let offset=ei*(ei>0?14:0); // vertical stacking offset
+   let topOffset=ei*(ei>0?14:0);
+   h+='<div class="ptr-label" style="background:'+entry.color+';bottom:'+topOffset+'px;position:relative">▼ '+entry.name+'</div>'
+  });
+  h+='</div>'}
+ pointersRow.innerHTML=h
+}
+
+// Live Variables panel - dynamic, generic, reads step.pointers and step.values
+function updateDebugPanel(step){
+ if(!step)return;
+ let p=step.pointers||{}, v=step.values||{}, d=step.debug||{}, nums=step.nums||[];
+
+ // Dynamic pointers display
+ let ptrKeys=Object.keys(p);
+ if(ptrKeys.length){
+  let html=ptrKeys.map(n=>{
+   let idx=p[n];
+   let valStr='';
+   if(idx>=0&&idx<nums.length)valStr=' &rarr; nums['+idx+']='+nums[idx];
+   return '<span style="color:'+getPtrColor(n)+'">'+n+'='+idx+valStr+'</span>';
+  }).join(', ');
+  pointersLive.innerHTML=html
+ }else{pointersLive.innerHTML='<span style="color:#9ca3af">无指针变量</span>'}
+
+ // Dynamic values display (exclude target if already shown)
+ let valKeys=Object.keys(v).filter(k=>k!=='target'&&k!=='m');
+ if(valKeys.length){
+  let html=valKeys.map(n=>n+'='+v[n]).join(', ');
+  valuesLive.innerHTML=html
+ }else{valuesLive.innerHTML='<span style="color:#9ca3af">无数值变量</span>'}
+
+ // Debug calc/compare
+ if(d.calc){debugCalc.textContent='🧮 '+d.calc;debugCalc.className='debug-calc'}else{debugCalc.className='debug-calc hidden'}
+ if(d.compare){debugCompare.textContent='📊 '+d.compare;debugCompare.className='debug-compare'}else{debugCompare.className='debug-compare hidden'}
+
+ // Triplets
+ let triplets=step.result_triplets||[];
+ if(triplets.length>0){
+  let h='';triplets.forEach(t=>{h+='<span class="result-triplet">['+t.join(', ')+']</span>'});
+  resultList.innerHTML=h
+ }else{resultList.innerHTML='<span style="color:#9ca3af;font-size:.8rem">暂无</span>'}
+
+ // Highlight bars that are pointed to by any pointer in the current step
+ let highlightIdxs=Object.values(p).filter(idx=>typeof idx==='number'&&idx>=0&&idx<nums.length);
+ let bars=barChart.querySelectorAll('.bar-wrapper');
+ bars.forEach((bw,idx)=>{
+  let bar=bw.querySelector('.bar');
+  if(bar){
+   if(highlightIdxs.includes(idx)){
+    bar.style.background='var(--gold)';
+    bar.style.opacity='1';
+    bar.style.boxShadow='0 0 12px #facc15aa';
+   } else {
+    // Reset to original color
+    let v=nums[idx];
+    bar.style.background=v<0?'var(--bar-neg)':'var(--bar-pos)';
+    bar.style.opacity=Object.keys(p).some(k=>p[k]===idx)?'1':'.6';
+    bar.style.boxShadow='none';
+   }
+  }
+ });
+}
+
+// Source code
+function renderSourceCode(lines,activeLine){
+ if(!lines||!lines.length){codeContainer.innerHTML='<div style="padding:20px;color:#9ca3af">无源码</div>';return}
+ let hl=Prism.highlight(lines.join('\n'),Prism.languages.python,'python').split('\n');
+ let h='';for(let i=0;i<lines.length;i++){
+  let n=i+1,a=activeLine!==null&&n===activeLine;
+  h+='<div class="code-line'+(a?' active':'')+'"><span class="code-line-no">'+n+'</span><span class="code-line-content">'+(hl[i]||'')+'</span></div>'}
+ codeContainer.innerHTML=h;
+ if(activeLine!==null){let el=codeContainer.querySelector('.code-line.active');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+}
+
+// Test results
+function renderTestResults(tr){
+ if(!tr){testSummary.innerHTML='<div style="color:#9ca3af">暂无</div>';testDetailList.innerHTML='';return}
+ let p=tr.passed,t=tr.total,r=tr.ratio,ap=tr.all_pass,d=tr.details;
+ testSummary.innerHTML='<div class="test-stat"><div class="num" style="color:var(--primary)">'+t+'</div><div class="lbl">总数</div></div><div class="test-stat"><div class="num" style="color:var(--success)">'+p+'</div><div class="lbl">通过</div></div><div class="test-stat"><div class="num" style="color:'+(ap?'var(--success)':'var(--danger)')+'">'+(t-p)+'</div><div class="lbl">失败</div></div><div class="test-stat"><div class="num" style="color:'+(r>=80?'var(--success)':'var(--danger)')+'">'+r+'%</div><div class="lbl">通过率</div></div>';
+ testBadge.textContent=ap?'全部通过 ✓':'有失败 ✗';testBadge.className='badge '+(ap?'badge-ok':'badge-fail');
+ if(d){let h='<table style="width:100%;border-collapse:collapse;font-size:.78rem"><tr style="border-bottom:1px solid var(--border)"><th style="padding:4px 6px;text-align:left">#</th><th style="padding:4px 6px;text-align:left">用例</th><th style="padding:4px 6px;text-align:center">结果</th></tr>';d.forEach((c,i)=>{h+='<tr style="border-bottom:1px solid var(--border)'+(c.pass?'':';background:#fef2f2')+'"><td style="padding:3px 6px">'+(i+1)+'</td><td style="padding:3px 6px">'+c.name.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</td><td style="padding:3px 6px;text-align:center"><span class="badge '+(c.pass?'badge-ok':'badge-fail')+'" style="font-size:.65rem">'+(c.pass?'通过':'未通过')+'</span></td></tr>'});h+='</table>';testDetailList.innerHTML=h}
+}
+
+// ============ Navigation ============
+function goToStep(idx){
+ if(!steps.length)return;
+ idx=Math.max(0,Math.min(steps.length-1,idx));currentStepIdx=idx;
+ let s=steps[idx];
+ renderChart(s.nums,s.pointers,s.found);
+ updateDebugPanel(s);
+ renderSourceCode(sourceLines,s.line);
+ stepLineInfo.textContent='行: '+s.line;
+ // Show pointers generically (not hardcoded to i/left/right)
+ let ptrKeys=Object.keys(s.pointers||{});
+ let valKeys=Object.keys(s.values||{}).filter(k=>k!=='target'&&k!=='m');
+ let parts=[];
+ if(ptrKeys.length)parts.push('指针: '+ptrKeys.map(n=>n+'='+s.pointers[n]).join(', '));
+ if(valKeys.length)parts.push('数值: '+valKeys.map(n=>n+'='+s.values[n]).join(', '));
+ stepPointerInfo.textContent=parts.length?parts.join(' | '):'变量: --';
+ stepCounter.textContent=(idx+1)+'/'+steps.length;
+ progressSlider.value=idx;progressSlider.max=steps.length-1
+}
+function nextStep(){if(currentStepIdx<steps.length-1)goToStep(currentStepIdx+1);else pausePlay()}
+function prevStep(){if(currentStepIdx>0)goToStep(currentStepIdx-1)}
+
+function startPlay(){if(!steps.length)return;isPlaying=true;playBtn.textContent='⏸';playBtn.className='btn btn-danger';playInterval=setInterval(()=>{if(currentStepIdx>=steps.length-1)pausePlay();else nextStep()},parseInt(speedSlider.value))}
+function pausePlay(){isPlaying=false;if(playInterval){clearInterval(playInterval);playInterval=null}playBtn.textContent='▶';playBtn.className='btn btn-success'}
+function togglePlay(){if(isPlaying)pausePlay();else{if(currentStepIdx>=steps.length-1)goToStep(0);startPlay()}}
+function resetPlay(){pausePlay();goToStep(0)}
+
+playBtn.addEventListener('click',togglePlay);
+prevBtn.addEventListener('click',()=>{if(isPlaying)pausePlay();prevStep()});
+nextBtn.addEventListener('click',()=>{if(isPlaying)pausePlay();nextStep()});
+resetBtn.addEventListener('click',resetPlay);
+
+progressSlider.addEventListener('input',function(){if(isPlaying)pausePlay();goToStep(parseInt(this.value))});
+speedSlider.addEventListener('input',function(){
+ let ms=parseInt(this.value);speedLabel.textContent=(ms/1000).toFixed(1)+'s';
+ if(isPlaying){pausePlay();startPlay()}
+});
+
+document.addEventListener('keydown',e=>{
+ if(!steps.length)return;
+ if(e.key===' '||e.key==='Space'){e.preventDefault();togglePlay()}
+ else if(e.key==='ArrowRight'){if(isPlaying)pausePlay();nextStep()}
+ else if(e.key==='ArrowLeft'){if(isPlaying)pausePlay();prevStep()}
+ else if(e.key==='r'||e.key==='R')resetPlay()
+});
+
+// ============ Submit / Restart ============
+async function runVisualize(numsVal,targetVal){
+ submitBtn.disabled=true;btnText.innerHTML='<span class="spinner"></span> 处理...';
+ mainContent.classList.add('hidden');
+ let fd=new FormData();
+ if(fileInput.files.length>0)fd.append('file',fileInput.files[0]);
+ if(numsVal!==undefined)fd.append('nums',JSON.stringify(numsVal));
+ if(targetVal!==undefined)fd.append('target',String(targetVal));
+ try{
+  let r=await fetch('/api/visualize',{method:'POST',body:fd});
+  let d=await r.json();
+  if(!d.ok){toastMsg(d.error||'失败');return}
+  let tr=d.test_result;if(tr)renderTestResults(tr);
+  let sd=d.steps_data;
+  if(sd&&sd.steps&&sd.steps.length>0){steps=sd.steps;sourceLines=sd.source_lines||[]}
+  else{steps=[];sourceLines=(d.source_code||'').split('\n')}
+  mainContent.classList.remove('hidden');
+  if(steps.length>0){pointerColors={};colorIdx=0;goToStep(0)}
+  else{renderSourceCode(sourceLines);barChart.innerHTML='<div style="text-align:center;padding:80px 0;color:#9ca3af">无步骤</div>';pointersRow.innerHTML='';stepCounter.textContent='0/0'}
+  toastMsg(tr?tr.all_pass?'测试通过':'有失败':'完成',tr?tr.all_pass:true)
+ }catch(e){toastMsg('网络错误');console.error(e)}
+ finally{submitBtn.disabled=false;btnText.textContent='上传并运行'}
+}
+
+submitBtn.addEventListener('click',async function(){
+ if(!fileInput.files.length){toastMsg('请先选择文件');return}
+ // 如果有自定义输入，用自定义值
+ let numsInput=customNums.value.trim();
+ let targetInput=customTarget.value.trim();
+ if(numsInput&&targetInput){
+  try{let arr=JSON.parse(numsInput);if(Array.isArray(arr)){await runVisualize(arr,parseInt(targetInput));return}}catch(e){}
+ }
+ await runVisualize()
+});
+
+restartBtn.addEventListener('click',async function(){
+ let numsInput=customNums.value.trim();
+ let targetInput=customTarget.value.trim();
+ let arr, tg;
+ try{arr=JSON.parse(numsInput);if(!Array.isArray(arr))throw new Error}catch(e){toastMsg('数组格式错误，示例: [-1,0,1]');return}
+ tg=parseInt(targetInput);
+ if(isNaN(tg)){toastMsg('目标值需为整数');return}
+ // 检查是否有文件，没有就生成默认代码再传
+ if(!fileInput.files.length){
+  // 用空formData发送，后端会用默认代码
+ }
+ await runVisualize(arr,tg)
+});
+</script>
+</body>
+</html>
